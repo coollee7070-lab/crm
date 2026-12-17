@@ -1643,7 +1643,7 @@ function doPost(e) {
                 <!-- 2. 매물주소 & 기본정보 (한방 표준 표 형태) -->
                 <div class="bg-white p-2.5 sm:p-3 rounded-xl border border-slate-300 shadow-sm space-y-2">
                     <div class="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-200">
-                        <span class="text-xs font-black text-[#193C64] w-16 shrink-0">매물주소</span>
+                        <span class="text-xs font-black text-[#193C64] w-16 shrink-0">매물주소</span><button type="button" onclick="window.open('https://kgeop.go.kr/info/infoMap.do?initMode=B','_blank')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-extrabold">주소로 자동채우기 (국가공간정보포털)</button>
                         <input type="text" id="pf-sido" value="인천광역시" class="w-24 px-2 py-1 rounded border border-slate-300 bg-slate-50 text-xs font-bold">
                         <select id="pf-sigungu" class="w-24 px-1.5 py-1 rounded border border-slate-300 bg-white text-xs font-extrabold text-[#193C64]">
                             <option value="서해구" selected="">서해구</option>
@@ -1692,13 +1692,6 @@ function doPost(e) {
                                 <label class="font-extrabold text-slate-800 shrink-0">매 매 가</label>
                                 <div class="flex items-center gap-1">
                                     <input type="text" inputmode="numeric" id="pf-sale-price" value="0" oninput="formatMoneyField(this); calcPubPrice126();" class="w-24 sm:w-28 px-2 py-1 rounded border border-slate-300 text-right font-extrabold text-[#193C64]">
-                                    <span class="text-[11px] text-slate-500">만원</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between gap-1.5">
-                                <label class="font-bold text-slate-700 shrink-0">현보증금</label>
-                                <div class="flex items-center gap-1">
-                                    <input type="text" inputmode="numeric" id="pf-cur-deposit" value="0" oninput="formatMoneyField(this)" class="w-24 sm:w-28 px-2 py-1 rounded border border-slate-300 text-right font-bold">
                                     <span class="text-[11px] text-slate-500">만원</span>
                                 </div>
                             </div>
@@ -1760,9 +1753,9 @@ function doPost(e) {
                             <div class="flex items-center justify-between gap-1">
                                 <label class="font-extrabold text-blue-800 shrink-0">공 급</label>
                                 <div class="flex items-center gap-1">
-                                    <input type="number" step="0.01" id="pf-supply-m2" oninput="limitDecimal2(this); syncPyeongFromM2('supply'); updateExclusiveRate();" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-bold">
+                                    <input type="text" inputmode="decimal" id="pf-supply-m2" oninput="limitDecimal2(this); syncPyeongFromM2('supply'); updateExclusiveRate();" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-bold">
                                     <span class="text-[10px] text-slate-500">㎡</span>
-                                    <input type="number" step="0.01" id="pf-supply-py" oninput="limitDecimal2(this); syncM2FromPyeong('supply'); updateExclusiveRate();" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
+                                    <input type="text" inputmode="decimal" id="pf-supply-py" oninput="limitDecimal2(this); syncM2FromPyeong('supply'); updateExclusiveRate();" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
                                     <span class="text-[10px] text-slate-500">평</span>
                                 </div>
                             </div>
@@ -1790,9 +1783,9 @@ function doPost(e) {
                             <div class="flex items-center justify-between gap-1">
                                 <label class="font-extrabold text-blue-800 shrink-0">전 용</label>
                                 <div class="flex items-center gap-1">
-                                    <input type="number" step="0.01" id="pf-area-m2" oninput="limitDecimal2(this); syncPyeongFromM2('area'); updateExclusiveRate();" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-blue-300 bg-blue-50/30 text-right font-extrabold text-blue-900">
+                                    <input type="text" inputmode="decimal" id="pf-area-m2" oninput="limitDecimal2(this); syncPyeongFromM2('area'); updateExclusiveRate();" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-blue-300 bg-blue-50/30 text-right font-extrabold text-blue-900">
                                     <span class="text-[10px] text-slate-500">㎡</span>
-                                    <input type="number" step="0.01" id="pf-area-py" oninput="limitDecimal2(this); syncM2FromPyeong('area'); updateExclusiveRate();" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
+                                    <input type="text" inputmode="decimal" id="pf-area-py" oninput="limitDecimal2(this); syncM2FromPyeong('area'); updateExclusiveRate();" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
                                     <span class="text-[10px] text-slate-500">평</span>
                                 </div>
                             </div>
@@ -1808,9 +1801,9 @@ function doPost(e) {
                             <div class="flex items-center justify-between gap-1">
                                 <label class="font-bold text-slate-700 shrink-0">대지지분</label>
                                 <div class="flex items-center gap-1">
-                                    <input type="number" step="0.01" id="pf-land-m2" oninput="limitDecimal2(this); syncPyeongFromM2('land');" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-bold">
+                                    <input type="text" inputmode="decimal" id="pf-land-m2" oninput="limitDecimal2(this); syncPyeongFromM2('land');" placeholder="㎡" class="w-16 px-1.5 py-1 rounded border border-slate-300 text-right font-bold">
                                     <span class="text-[10px] text-slate-500">㎡</span>
-                                    <input type="number" step="0.01" id="pf-land-py" oninput="limitDecimal2(this); syncM2FromPyeong('land');" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
+                                    <input type="text" inputmode="decimal" id="pf-land-py" oninput="limitDecimal2(this); syncM2FromPyeong('land');" placeholder="평" class="w-14 px-1.5 py-1 rounded border border-slate-300 bg-slate-50 text-right font-bold">
                                     <span class="text-[10px] text-slate-500">평</span>
                                 </div>
                             </div>
@@ -1897,7 +1890,7 @@ function doPost(e) {
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <input type="text" id="pf-owner-name" placeholder="소유자/임대인 성함" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-bold">
-                            <input type="tel" id="pf-owner-phone" placeholder="소유자 연락처 (010-...)" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-extrabold text-slate-900">
+                            <input type="tel" id="pf-owner-phone" oninput="formatPhoneField(this)" placeholder="소유자 연락처 (010-...)" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-extrabold text-slate-900">
                             <input type="text" id="pf-tenant-info" placeholder="임차인 연락처 / 만기일" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-bold">
                         </div>
                         <textarea id="pf-memo" rows="2" placeholder="출입 비밀번호, 소유자 성향, 중개 유의사항 등 비공개 메모" class="w-full px-3 py-2 rounded border border-pink-300 bg-pink-100/75 text-xs sm:text-sm font-bold text-slate-900"></textarea>
@@ -1959,7 +1952,7 @@ function doPost(e) {
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">연락처</label>
-                            <input type="tel" id="cf-phone" placeholder="예: 010-1234-5678" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold">
+                            <input type="tel" id="cf-phone" oninput="formatPhoneField(this)" placeholder="예: 010-1234-5678" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">진행 상태</label>
@@ -3320,14 +3313,15 @@ function doPost(e) {
             }
 
             var areaM2 = pick(['전용면적', '전용(㎡)', '면적(㎡)', '전용']);
-            var areaPy = pick(['전용평수', '평수', '평형']);
+            var areaPy = pick(['전용평수', '평수', '평형(㎡)', '평형']);
             if (!areaPy && parseNum(areaM2) > 0) {
                 areaPy = (parseFloat(String(areaM2).replace(/[^0-9.]/g, '')) / 3.305785).toFixed(1);
             }
-            var landM2 = pick(['대지지분', '토지면적', '대지(㎡)']);
+            var landM2 = pick(['대지지분', '토지(㎡)', '토지면적', '대지(㎡)']);
             var landPy = pick(['토지평수', '대지평수']);
             var rooms = pick(['방욕실', '방수', '구조', '방/욕실', '방향']);
             var approvalDate = pick(['사용승인일', '준공일', '건축년도']);
+            if (/^\d{5}$/.test(String(approvalDate).trim())) { var _d=new Date(Date.UTC(1899,11,30)+parseInt(approvalDate)*86400000); approvalDate=_d.toISOString().slice(0,10); }
             var ownerName = pick(['소유자', '임대인', '성명', '의뢰인']);
             var ownerPhone = pick(['연락처', '전화번호', '소유자연락처', '휴대폰', '핸드폰']);
             var tenantInfo = pick(['임차인', '세입자', '만기일']);
@@ -3872,4 +3866,4 @@ function doPost(e) {
         }
     </script>
 
-</body></html>
+<script>function formatPhoneField(el){var d=el.value.replace(/\D/g,'').slice(0,11);if(d.length>7)el.value=d.slice(0,3)+'-'+d.slice(3,7)+'-'+d.slice(7);else if(d.length>3)el.value=d.slice(0,3)+'-'+d.slice(3);else el.value=d;}</script><script>function copyCafeListing(){function v(id){var e=document.getElementById(id);return e?e.value.trim():'';}var t='■ 중개대상물 표시·광고 필수 정보\n\n소재지: '+v('pf-sido')+' '+v('pf-sigungu')+' '+v('pf-dong')+' '+v('pf-jibun')+'번지 ('+v('pf-title')+' '+v('pf-dong-ho')+')\n\n면적: 전용면적 '+v('pf-area-m2')+'㎡\n\n가격: '+v('pf-sale-price')+'\n\n중개대상물 종류: '+v('pf-type')+'\n\n거래형태: '+v('pf-deal')+'\n\n총 층수 및 해당 층: '+v('pf-floor')+'\n\n입주가능일: '+(v('pf-move-in')||'확인 필요(상담 전화 문의)')+'\n\n방 수 및 욕실 수: '+v('pf-rooms')+'\n\n사용승인일: '+v('pf-approval')+'\n\n주차대수: '+(v('pf-parking')||'확인 필요(상담 전화 문의)')+'\n\n관리비: '+(v('pf-mgmt')||'확인 필요(상담 전화 문의)')+'\n\n방향: '+(v('pf-direction')||'확인 필요(상담 전화 문의)')+'\n\n난방 및 기타: 확인 필요(상담 전화 문의)';navigator.clipboard.writeText(t);alert('카페 등록용 필수 정보가 복사됐습니다.');}</script><script>setInterval(function(){['supply','area','land'].forEach(function(x){var m=document.getElementById('pf-'+x+'-m2'),y=document.getElementById('pf-'+x+'-py');if(m&&y&&m.value&&!y.value){var v=parseFloat(m.value);if(v>0)y.value=(Math.round(v/3.305785*100)/100).toFixed(2);}});},500);</script><script>setInterval(function(){var cards=document.querySelectorAll('div.bg-white');var seen={};cards.forEach(function(c){var t=c.innerText;if(t&&t.indexOf('상세/수정')>-1){if(seen[t]){c.style.display='none';}else{seen[t]=1;}}});},1000);</script></body></html>
