@@ -2466,12 +2466,16 @@ function doPost(e) {
                 if (p.jibun) locParts.push(p.jibun + '번지');
                 if (p.dongHo) locParts.push(p.dongHo);
                 if (p.floor) locParts.push(p.floor);
-                if (p.areaPy) locParts.push('전용 ' + p.areaPy + '평');
-                else if (p.areaM2) locParts.push('전용 ' + p.areaM2 + '㎡');
+
                 if (p.rooms) locParts.push(p.rooms);
                 var locLine = locParts.join(' · ') || '-';
 
                 var subParts = [];
+                var _sup = parseFloat(String(p.supplyM2 || '').replace(/[^0-9.]/g, ''));
+                var _exc = parseFloat(String(p.areaM2 || '').replace(/[^0-9.]/g, ''));
+                if (_exc > 0) subParts.push('전용 ' + _exc + '㎡');
+                if (_sup > 0 && _exc > 0 && _sup > _exc) subParts.push('공용 ' + (_sup - _exc).toFixed(2).replace(/\.?0+$/, '') + '㎡');
+                else if (_sup > 0) subParts.push('공급 ' + _sup + '㎡');
                 if (p.pubPrice > 0) {
                     var hug126 = Math.round(p.pubPrice * 1.26);
                     subParts.push('공주가 ' + formatMoney(p.pubPrice) + ' 만원 (126%: ' + formatMoney(hug126) + ' 만원)');
