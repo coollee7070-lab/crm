@@ -2007,6 +2007,23 @@ function doPost(e) {
                         </div>
                     </div>
 
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">문의 경로</label>
+                        <select id="cf-source" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold"><option value="">선택</option><option>블로그</option><option>카페</option><option>인스타</option><option>전화</option><option>방문</option><option>소개</option><option>기타</option></select></div>
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">실거주/투자</label>
+                        <select id="cf-purpose" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold"><option value="">선택</option><option>실거주</option><option>투자</option><option>둘다</option></select></div>
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">문의 구역·단지</label>
+                        <input type="text" id="cf-area" placeholder="예: 석남5구역" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-bold"></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">다음 연락일</label>
+                        <input type="date" id="cf-next-contact" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-bold"></div>
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">문자 보냄</label>
+                        <select id="cf-sms-sent" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold"><option value="">선택</option><option>보냄</option><option>안 보냄</option></select></div>
+                        <div><label class="block text-xs font-bold text-slate-700 mb-1">결과</label>
+                        <select id="cf-result" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-extrabold"><option value="">선택</option><option>상담중</option><option>계약</option><option>보류</option><option>종료</option></select></div>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">희망 조건 및 통화·문자 상담 이력</label>
                         <textarea id="cf-memo" rows="5" placeholder="예: 방2개 이상, 주차 가능, 전세대출(HUG) 가능 매물 희망" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs sm:text-sm font-medium"></textarea>
@@ -3025,7 +3042,7 @@ function doPost(e) {
                 document.getElementById('cf-max-price').value = formatMoney(item.maxPrice);
                 document.getElementById('cf-max-rent').value = formatMoney(item.maxRent);
                 document.getElementById('cf-move-date').value = item.moveDate || '';
-                document.getElementById('cf-memo').value = item.memo || '';
+                document.getElementById('cf-source').value=item.source||'';document.getElementById('cf-purpose').value=item.purpose||'';document.getElementById('cf-area').value=item.area||'';document.getElementById('cf-next-contact').value=item.nextContact||'';document.getElementById('cf-sms-sent').value=item.smsSent||'';document.getElementById('cf-result').value=item.result||'';document.getElementById('cf-memo').value = item.memo || '';
                 delBtn.classList.remove('hidden');
             } else {
                 document.getElementById('cust-modal-title').textContent = '👥 새 고객(손님) 등록하기';
@@ -3041,7 +3058,7 @@ function doPost(e) {
                 document.getElementById('cf-max-price').value = '30,000';
                 document.getElementById('cf-max-rent').value = '0';
                 document.getElementById('cf-move-date').value = '';
-                document.getElementById('cf-memo').value = '';
+                document.getElementById('cf-source').value='';document.getElementById('cf-purpose').value='';document.getElementById('cf-area').value='';document.getElementById('cf-next-contact').value='';document.getElementById('cf-sms-sent').value='';document.getElementById('cf-result').value='';document.getElementById('cf-memo').value = '';
                 delBtn.classList.add('hidden');
             }
             modal.classList.remove('hidden');
@@ -3066,7 +3083,7 @@ function doPost(e) {
                 maxRent: parseNum(document.getElementById('cf-max-rent').value),
                 moveDate: document.getElementById('cf-move-date').value.trim(),
                 lastCallDate: document.getElementById('cf-last-call-date').value.trim(),
-                memo: document.getElementById('cf-memo').value.trim()
+                source:document.getElementById('cf-source').value,purpose:document.getElementById('cf-purpose').value,area:document.getElementById('cf-area').value.trim(),nextContact:document.getElementById('cf-next-contact').value,smsSent:document.getElementById('cf-sms-sent').value,result:document.getElementById('cf-result').value,memo: document.getElementById('cf-memo').value.trim()
             };
 
             if (id) {
