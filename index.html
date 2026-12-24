@@ -3807,8 +3807,14 @@ function doPost(e) {
                 if (data && typeof data === 'object') {
                     var loadedProps = Array.isArray(data.properties) ? data.properties.map(migrateProperty).filter(Boolean) : [];
                     var loadedCusts = Array.isArray(data.customers) ? data.customers.map(migrateCustomer).filter(Boolean) : [];
-                    properties = loadedProps;
+                    var loadedIds = {};
+                    loadedProps.forEach(function(x) { loadedIds[String(x.id)] = true; });
+                    var localOnly = properties.filter(function(x) { return !loadedIds[String(x.id)]; });
+                    properties = localOnly.concat(loadedProps);
                     customers = loadedCusts;
+                    if (localOnly.length > 0) {
+                        setTimeout(function() { pushToGoogleSheet(true); }, 500);
+                    }
                     localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties));
                     localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers));
                     renderAll();
