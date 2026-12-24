@@ -2881,6 +2881,7 @@ function doPost(e) {
             };
 
             if (id) {
+                obj.regDate = new Date().toISOString().slice(0, 10);
                 var idx = properties.findIndex(function(x) { return String(x.id) === String(id); });
                 if (idx !== -1) properties[idx] = obj;
                 else properties.unshift(obj);
