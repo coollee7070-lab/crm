@@ -2117,6 +2117,17 @@ function doPost(e) {
             return '진행중';
         }
 
+        function normalizeDateValue(v) {
+            var s = String(v || '').trim();
+            if (/^\d{5}(\.\d+)?$/.test(s)) {
+                var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(parseFloat(s)) * 86400000);
+                return d.toISOString().slice(0, 10);
+            }
+            var m = s.match(/^(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);
+            if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+            return s.slice(0, 10);
+        }
+
         function migrateProperty(raw) {
             if (!raw || typeof raw !== 'object') return null;
             var p = Object.assign({}, raw);
@@ -2124,7 +2135,7 @@ function doPost(e) {
             p.type = normalizePropType(p.type || p.propType || p.category);
             p.dealType = String(p.dealType || p.deal || p.tradeType || '매매').trim();
             p.status = normalizeStatus(p.status);
-            p.regDate = String(p.regDate || p.date || p.createdAt || new Date().toISOString().slice(0, 10)).slice(0, 10);
+            p.regDate = normalizeDateValue(p.regDate || p.date || p.createdAt || new Date().toISOString().slice(0, 10));
             p.moveIn = String(p.moveIn || '').trim();
             p.immediateMove = !!p.immediateMove;
             p.isRedev = !!(p.isRedev || p.redev);
@@ -2173,7 +2184,7 @@ function doPost(e) {
             p.dirBase = String(p.dirBase || '거실 기준').trim();
             p.balcony = String(p.balcony || '').trim();
             p.buildingUse = String(p.buildingUse || '').trim();
-            p.approvalDate = String(p.approvalDate || '').trim();
+            p.approvalDate = normalizeDateValue(p.approvalDate || '');
             p.parking = String(p.parking || '').trim();
             p.mgmtNote = String(p.mgmtNote || '전기·수도·가스·난방 등 세대 별도 부과 항목 제외 기준').trim();
             p.feature = String(p.feature || '').trim();
