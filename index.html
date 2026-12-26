@@ -1539,11 +1539,15 @@ lh전세</div></div><div class="pt-2 border-t border-slate-100 flex justify-end"
 }
 
 function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('CRM_DB') || ss.insertSheet('CRM_DB');
-  sheet.clearContents();
   if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents) {
     var raw = String(e.postData.contents);
+    JSON.parse(raw);
+    sheet.clearContents();
     var chunkSize = 40000;
     var rows = [];
     for (var i = 0; i &lt; raw.length; i += chunkSize) {
@@ -2292,11 +2296,16 @@ function doPost(e) {
         }
 
         function saveLocalData(autoSync) {
-            localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties));
-            localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers));
             renderAll();
+            try {
+                localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties));
+                localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers));
+            } catch (e) {
+                console.error('localStorage save failed', e);
+                showToast('브라우저 저장 공간이 부족해 화면에만 있습니다. 구글 시트 저장을 확인 중입니다.');
+            }
             if (autoSync && getGoogleSheetUrl()) {
-                pushToGoogleSheet(true);
+                pushToGoogleSheet(false);
             }
         }
 
@@ -3855,19 +3864,55 @@ function doPost(e) {
                 customers: customers
             });
 
+            if (window._pushInFlight) { window._pushQueued = true; return; }
+            window._pushInFlight = true;
+            var sentIds = properties.map(function(x){ return String(x.id); });
             fetch(url, {
                 method: 'POST',
                 mode: 'no-cors',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: payload
             }).then(function() {
-                if (!isSilent) {
-                    showToast('구글 스프레드시트로 매물 ' + properties.length + '건, 고객 ' + customers.length + '건을 전송했습니다!');
-                }
+                return new Promise(function(resolve){ setTimeout(resolve, 1500); });
+            }).then(function() {
+                verifyPush(sentIds, isSilent, 0);
             }).catch(function(err) {
                 console.error(err);
-                if (!isSilent) showToast('구글 시트 전송 중 오류가 발생했습니다.');
+                window._pushInFlight = false;
+                showToast('구글 시트 전송 실패: 다시 저장해 주세요.');
             });
+        }
+
+        function verifyPush(sentIds, isSilent, attempt) {
+            var url = getGoogleSheetUrl();
+            var cbName = '_wooriVerifyCb_' + Date.now();
+            var scriptEl = document.createElement('script');
+            var done = false;
+            var timer = setTimeout(function(){ finish(false); }, 12000);
+            function finish(ok) {
+                if (done) return; done = true; clearTimeout(timer);
+                delete window[cbName];
+                if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+                window._pushInFlight = false;
+                if (ok) {
+                    if (!isSilent) showToast('구글 시트 저장 확인 완료');
+                } else if (attempt < 1) {
+                    pushToGoogleSheet(isSilent);
+                    return;
+                } else {
+                    showToast('구글 시트 저장 확인 실패: 화면을 새로고침하지 말고 다시 저장해 주세요.');
+                }
+                if (window._pushQueued) { window._pushQueued = false; pushToGoogleSheet(true); }
+            }
+            window[cbName] = function(data) {
+                var ids = {};
+                ((data && data.properties) || []).forEach(function(x){ ids[String(x.id)] = true; });
+                finish(sentIds.every(function(id){ return ids[id]; }));
+            };
+            scriptEl.onerror = function(){ finish(false); };
+            var sep = url.indexOf('?') === -1 ? '?' : '&';
+            scriptEl.src = url + sep + 'callback=' + cbName + '&_t=' + Date.now();
+            document.body.appendChild(scriptEl);
         }
 
         function copyAppsScriptCode() {
