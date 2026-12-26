@@ -133,11 +133,12 @@
                         </button>
                     </div>
                     <div class="sm:col-span-2">
-                        <select id="filter-deal-type" onchange="renderProperties()" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-800">
+                        <select id="filter-deal-type" onchange="onDealTypeFilterChange(this)" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-extrabold text-slate-800">
                             <option value="ALL">거래유형: 전체</option>
                             <option value="매매">매매</option>
                             <option value="전세">전세</option>
                             <option value="월세">월세</option>
+                            <option value="완료" style="color:#dc2626;font-weight:800;">완료</option>
                         </select>
                     </div>
                     <div class="sm:col-span-2">
@@ -1384,6 +1385,16 @@ function doPost(e) {
             });
         }
 
+        function onDealTypeFilterChange(sel) {
+            // 거래 메뉴에서 '완료'를 고르면 상태 필터를 완료로 맞춰 완료 매물만 보이게 한다
+            sel.style.color = sel.value === '완료' ? '#dc2626' : '';
+            if (sel.value === '완료') {
+                var st = document.getElementById('filter-status');
+                if (st) st.value = '완료';
+            }
+            renderProperties();
+        }
+
         function renderProperties(keepLimit) {
             if (!keepLimit) propRenderLimit = LIST_PAGE_SIZE;
             var dealFilter = document.getElementById('filter-deal-type').value;
@@ -1399,7 +1410,7 @@ function doPost(e) {
                     if (!matchedAny) return false;
                 }
 
-                if (dealFilter !== 'ALL' && p.dealType !== dealFilter) return false;
+                if (dealFilter !== 'ALL' && dealFilter !== '완료' && p.dealType !== dealFilter) return false;
 
                 var normSt = normalizeStatus(p.status);
                 if (statusFilter !== 'ALL' && normSt !== statusFilter) return false;
