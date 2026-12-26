@@ -3803,7 +3803,7 @@ function doPost(e) {
                 done = true;
                 delete window[cbName];
                 if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
-                if (!isSilent) showToast('구글 시트 응답 시간이 초과되었습니다. 배포 권한(모든 사용자)을 확인해 주세요.');
+                showToast('장부 불러오기 시간 초과: 화면이 옛 자료일 수 있습니다. 새로고침해 주세요.');
             }, 12000);
 
             window[cbName] = function(data) {
@@ -3824,9 +3824,9 @@ function doPost(e) {
                     if (localOnly.length > 0) {
                         setTimeout(function() { pushToGoogleSheet(true); }, 500);
                     }
-                    localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties));
-                    localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers));
                     renderAll();
+                    try { localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties)); } catch(e) { console.error('props cache failed', e); }
+                    try { localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers)); } catch(e) { console.error('custs cache failed', e); }
                     if (!isSilent) {
                         showToast('구글 시트에서 매물 ' + properties.length + '건, 고객 ' + customers.length + '건을 불러왔습니다!');
                     }
@@ -3839,7 +3839,7 @@ function doPost(e) {
                 clearTimeout(timer);
                 delete window[cbName];
                 if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
-                if (!isSilent) showToast('구글 시트 연결에 실패했습니다. Apps Script 배포 권한을 확인해 주세요.');
+                showToast('장부 불러오기 실패: 화면이 옛 자료일 수 있습니다. 새로고침해 주세요.');
             };
 
             var sep = url.indexOf('?') === -1 ? '?' : '&';
@@ -3858,15 +3858,55 @@ function doPost(e) {
                 return;
             }
 
-            var payload = JSON.stringify({
-                updatedAt: new Date().toISOString(),
-                properties: properties,
-                customers: customers
-            });
-
             if (window._pushInFlight) { window._pushQueued = true; return; }
             window._pushInFlight = true;
-            var sentIds = properties.map(function(x){ return String(x.id); });
+            // 오래된 탭 보호: 전송 직전 최신 장부를 읽어, 이 화면에 없는 최신 카드를 합친 뒤 보낸다.
+            var mergeCb = '_wooriMergeCb_' + Date.now();
+            var mergeScript = document.createElement('script');
+            var mergeDone = false;
+            var mergeTimer = setTimeout(function(){ finishMerge(null); }, 12000);
+            function finishMerge(latest) {
+                if (mergeDone) return; mergeDone = true; clearTimeout(mergeTimer);
+                delete window[mergeCb];
+                if (mergeScript.parentNode) mergeScript.parentNode.removeChild(mergeScript);
+                if (!latest || !Array.isArray(latest.properties)) {
+                    window._pushInFlight = false;
+                    showToast('최신 장부를 확인하지 못해 저장을 중단했습니다. 새로고침 후 다시 저장해 주세요.');
+                    return;
+                }
+                if (latest && Array.isArray(latest.properties)) {
+                    var localIds = {};
+                    properties.forEach(function(x){ localIds[String(x.id)] = true; });
+                    var latestOnly = latest.properties.map(migrateProperty).filter(Boolean)
+                        .filter(function(x){ return !localIds[String(x.id)]; });
+                    if (latestOnly.length > 0) {
+                        properties = latestOnly.concat(properties);
+                        showToast('최신 장부 카드 ' + latestOnly.length + '건을 합쳐 저장합니다.');
+                    }
+                    if (Array.isArray(latest.customers)) {
+                        var localCustIds = {};
+                        customers.forEach(function(x){ localCustIds[String(x.id)] = true; });
+                        var latestCustOnly = latest.customers.map(migrateCustomer).filter(Boolean)
+                            .filter(function(x){ return !localCustIds[String(x.id)]; });
+                        if (latestCustOnly.length > 0) customers = latestCustOnly.concat(customers);
+                    }
+                    renderAll();
+                }
+                var payload = JSON.stringify({
+                    updatedAt: new Date().toISOString(),
+                    properties: properties,
+                    customers: customers
+                });
+                var sentIds = properties.map(function(x){ return String(x.id); });
+                doPush(payload, sentIds);
+            }
+            window[mergeCb] = function(data){ finishMerge(data); };
+            mergeScript.onerror = function(){ finishMerge(null); };
+            var msep = url.indexOf('?') === -1 ? '?' : '&';
+            mergeScript.src = url + msep + 'callback=' + mergeCb + '&_t=' + Date.now();
+            document.body.appendChild(mergeScript);
+            return;
+            function doPush(payload, sentIds) {
             fetch(url, {
                 method: 'POST',
                 mode: 'no-cors',
@@ -3881,6 +3921,7 @@ function doPost(e) {
                 window._pushInFlight = false;
                 showToast('구글 시트 전송 실패: 다시 저장해 주세요.');
             });
+            }
         }
 
         function verifyPush(sentIds, isSilent, attempt) {
