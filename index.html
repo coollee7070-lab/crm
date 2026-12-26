@@ -2073,9 +2073,44 @@ function doPost(e) {
         var STORAGE_KEY_PROPS = 'woori_crm_properties_v1';
         var STORAGE_KEY_CUSTS = 'woori_crm_customers_v1';
         var STORAGE_KEY_GSHEET = 'woori_crm_gsheet_url_v1';
+        var STORAGE_KEY_DEL_PROPS = 'woori_crm_deleted_properties_v1';
+        var STORAGE_KEY_DEL_CUSTS = 'woori_crm_deleted_customers_v1';
 
         var properties = [];
         var customers = [];
+        // 삭제 tombstone: { id: deletedAtISO } — 삭제가 pull/push 합치기에서 되살아나지 않게 한다.
+        var deletedPropIds = {};
+        var deletedCustIds = {};
+
+        function pruneTombstones(map) {
+            var cutoff = Date.now() - 365 * 24 * 60 * 60 * 1000;
+            var out = {};
+            Object.keys(map || {}).forEach(function(id) {
+                var t = Date.parse(map[id]);
+                if (!isNaN(t) && t >= cutoff) out[String(id)] = map[id];
+            });
+            return out;
+        }
+        function tombstoneList(map) {
+            return Object.keys(map || {}).map(function(id) { return { id: String(id), deletedAt: map[id] }; });
+        }
+        function mergeTombstones(map, list) {
+            (Array.isArray(list) ? list : []).forEach(function(x) {
+                if (!x) return;
+                var id = String(x.id !== undefined ? x.id : x);
+                var at = x.deletedAt || new Date().toISOString();
+                if (!map[id] || String(at) > String(map[id])) map[id] = at;
+            });
+            return pruneTombstones(map);
+        }
+        function saveTombstonesLocal() {
+            try { localStorage.setItem(STORAGE_KEY_DEL_PROPS, JSON.stringify(tombstoneList(deletedPropIds))); } catch(e) {}
+            try { localStorage.setItem(STORAGE_KEY_DEL_CUSTS, JSON.stringify(tombstoneList(deletedCustIds))); } catch(e) {}
+        }
+        function applyTombstones() {
+            properties = properties.filter(function(x) { return !deletedPropIds[String(x.id)]; });
+            customers = customers.filter(function(x) { return !deletedCustIds[String(x.id)]; });
+        }
         var selectedPropTypes = [];
         var isBriefingMode = false;
         var RESIDENTIAL_TYPES = ['아파트', '빌라', '단독', '오피스텔', '원룸'];
@@ -2289,6 +2324,9 @@ function doPost(e) {
                 var rawCusts = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTS) || '[]');
                 properties = Array.isArray(rawProps) ? rawProps.map(migrateProperty).filter(Boolean) : [];
                 customers = Array.isArray(rawCusts) ? rawCusts.map(migrateCustomer).filter(Boolean) : [];
+                deletedPropIds = mergeTombstones({}, JSON.parse(localStorage.getItem(STORAGE_KEY_DEL_PROPS) || '[]'));
+                deletedCustIds = mergeTombstones({}, JSON.parse(localStorage.getItem(STORAGE_KEY_DEL_CUSTS) || '[]'));
+                applyTombstones();
             } catch (e) {
                 properties = [];
                 customers = [];
@@ -2297,6 +2335,8 @@ function doPost(e) {
 
         function saveLocalData(autoSync) {
             renderAll();
+            applyTombstones();
+            saveTombstonesLocal();
             try {
                 localStorage.setItem(STORAGE_KEY_PROPS, JSON.stringify(properties));
                 localStorage.setItem(STORAGE_KEY_CUSTS, JSON.stringify(customers));
@@ -2889,6 +2929,7 @@ function doPost(e) {
                 memo: getVal('pf-memo').trim()
             };
 
+            delete deletedPropIds[String(obj.id)];
             if (id) {
                 obj.regDate = new Date().toISOString().slice(0, 10);
                 var idx = properties.findIndex(function(x) { return String(x.id) === String(id); });
@@ -2907,6 +2948,8 @@ function doPost(e) {
         function deleteCurrentProp() {
             var id = document.getElementById('pf-id').value;
             if (!id) return;
+            if (!confirm('이 매물을 삭제할까요? 삭제하면 구글 시트 장부에서도 지워집니다.')) return;
+            deletedPropIds[String(id)] = new Date().toISOString();
             properties = properties.filter(function(x) { return String(x.id) !== String(id); });
             closePropModal();
             saveLocalData(true);
@@ -3107,6 +3150,7 @@ function doPost(e) {
                 source:document.getElementById('cf-source').value,purpose:document.getElementById('cf-purpose').value,area:document.getElementById('cf-area').value.trim(),nextContact:document.getElementById('cf-next-contact').value,smsSent:document.getElementById('cf-sms-sent').value,result:document.getElementById('cf-result').value,memo: document.getElementById('cf-memo').value.trim()
             };
 
+            delete deletedCustIds[String(obj.id)];
             if (id) {
                 var idx = customers.findIndex(function(x) { return String(x.id) === String(id); });
                 if (idx !== -1) customers[idx] = obj;
@@ -3124,6 +3168,8 @@ function doPost(e) {
         function deleteCurrentCust() {
             var id = document.getElementById('cf-id').value;
             if (!id) return;
+            if (!confirm('이 고객 정보를 삭제할까요? 삭제하면 구글 시트 장부에서도 지워집니다.')) return;
+            deletedCustIds[String(id)] = new Date().toISOString();
             customers = customers.filter(function(x) { return String(x.id) !== String(id); });
             closeCustModal();
             saveLocalData(true);
@@ -3814,14 +3860,22 @@ function doPost(e) {
                 if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
 
                 if (data && typeof data === 'object') {
+                    deletedPropIds = mergeTombstones(deletedPropIds, data.deletedProperties);
+                    deletedCustIds = mergeTombstones(deletedCustIds, data.deletedCustomers);
+                    saveTombstonesLocal();
                     var loadedProps = Array.isArray(data.properties) ? data.properties.map(migrateProperty).filter(Boolean) : [];
                     var loadedCusts = Array.isArray(data.customers) ? data.customers.map(migrateCustomer).filter(Boolean) : [];
+                    loadedProps = loadedProps.filter(function(x) { return !deletedPropIds[String(x.id)]; });
+                    loadedCusts = loadedCusts.filter(function(x) { return !deletedCustIds[String(x.id)]; });
                     var loadedIds = {};
                     loadedProps.forEach(function(x) { loadedIds[String(x.id)] = true; });
-                    var localOnly = properties.filter(function(x) { return !loadedIds[String(x.id)]; });
+                    var localOnly = properties.filter(function(x) { return !loadedIds[String(x.id)] && !deletedPropIds[String(x.id)]; });
                     properties = localOnly.concat(loadedProps);
-                    customers = loadedCusts;
-                    if (localOnly.length > 0) {
+                    var loadedCustIds = {};
+                    loadedCusts.forEach(function(x) { loadedCustIds[String(x.id)] = true; });
+                    var localOnlyCusts = customers.filter(function(x) { return !loadedCustIds[String(x.id)] && !deletedCustIds[String(x.id)]; });
+                    customers = localOnlyCusts.concat(loadedCusts);
+                    if (localOnly.length > 0 || localOnlyCusts.length > 0) {
                         setTimeout(function() { pushToGoogleSheet(true); }, 500);
                     }
                     renderAll();
@@ -3875,10 +3929,14 @@ function doPost(e) {
                     return;
                 }
                 if (latest && Array.isArray(latest.properties)) {
+                    deletedPropIds = mergeTombstones(deletedPropIds, latest.deletedProperties);
+                    deletedCustIds = mergeTombstones(deletedCustIds, latest.deletedCustomers);
+                    saveTombstonesLocal();
+                    applyTombstones();
                     var localIds = {};
                     properties.forEach(function(x){ localIds[String(x.id)] = true; });
                     var latestOnly = latest.properties.map(migrateProperty).filter(Boolean)
-                        .filter(function(x){ return !localIds[String(x.id)]; });
+                        .filter(function(x){ return !localIds[String(x.id)] && !deletedPropIds[String(x.id)]; });
                     if (latestOnly.length > 0) {
                         properties = latestOnly.concat(properties);
                         showToast('최신 장부 카드 ' + latestOnly.length + '건을 합쳐 저장합니다.');
@@ -3887,18 +3945,22 @@ function doPost(e) {
                         var localCustIds = {};
                         customers.forEach(function(x){ localCustIds[String(x.id)] = true; });
                         var latestCustOnly = latest.customers.map(migrateCustomer).filter(Boolean)
-                            .filter(function(x){ return !localCustIds[String(x.id)]; });
+                            .filter(function(x){ return !localCustIds[String(x.id)] && !deletedCustIds[String(x.id)]; });
                         if (latestCustOnly.length > 0) customers = latestCustOnly.concat(customers);
                     }
                     renderAll();
                 }
+                applyTombstones();
                 var payload = JSON.stringify({
                     updatedAt: new Date().toISOString(),
                     properties: properties,
-                    customers: customers
+                    customers: customers,
+                    deletedProperties: tombstoneList(deletedPropIds),
+                    deletedCustomers: tombstoneList(deletedCustIds)
                 });
                 var sentIds = properties.map(function(x){ return String(x.id); });
-                doPush(payload, sentIds);
+                var sentDeletedIds = Object.keys(deletedPropIds);
+                doPush(payload, sentIds, sentDeletedIds);
             }
             window[mergeCb] = function(data){ finishMerge(data); };
             mergeScript.onerror = function(){ finishMerge(null); };
@@ -3906,7 +3968,7 @@ function doPost(e) {
             mergeScript.src = url + msep + 'callback=' + mergeCb + '&_t=' + Date.now();
             document.body.appendChild(mergeScript);
             return;
-            function doPush(payload, sentIds) {
+            function doPush(payload, sentIds, sentDeletedIds) {
             fetch(url, {
                 method: 'POST',
                 mode: 'no-cors',
@@ -3915,7 +3977,7 @@ function doPost(e) {
             }).then(function() {
                 return new Promise(function(resolve){ setTimeout(resolve, 1500); });
             }).then(function() {
-                verifyPush(sentIds, isSilent, 0);
+                verifyPush(sentIds, sentDeletedIds, isSilent, 0);
             }).catch(function(err) {
                 console.error(err);
                 window._pushInFlight = false;
@@ -3924,7 +3986,7 @@ function doPost(e) {
             }
         }
 
-        function verifyPush(sentIds, isSilent, attempt) {
+        function verifyPush(sentIds, sentDeletedIds, isSilent, attempt) {
             var url = getGoogleSheetUrl();
             var cbName = '_wooriVerifyCb_' + Date.now();
             var scriptEl = document.createElement('script');
@@ -3948,7 +4010,10 @@ function doPost(e) {
             window[cbName] = function(data) {
                 var ids = {};
                 ((data && data.properties) || []).forEach(function(x){ ids[String(x.id)] = true; });
-                finish(sentIds.every(function(id){ return ids[id]; }));
+                var tomb = {};
+                ((data && data.deletedProperties) || []).forEach(function(x){ tomb[String(x.id !== undefined ? x.id : x)] = true; });
+                var deletedOk = (sentDeletedIds || []).every(function(id){ return !ids[id] && tomb[id]; });
+                finish(sentIds.every(function(id){ return ids[id]; }) && deletedOk);
             };
             scriptEl.onerror = function(){ finish(false); };
             var sep = url.indexOf('?') === -1 ? '?' : '&';
