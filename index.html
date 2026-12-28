@@ -703,10 +703,11 @@ function doPost(e) {
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-black text-rose-700">🚩 비공개메모 <span class="text-slate-500 font-bold">(소유자 연락처·비번 · 손님 브리핑 시 자동 숨김)</span></label>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
                             <input type="text" id="pf-owner-name" placeholder="소유자/임대인 성함" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-bold">
                             <input type="tel" id="pf-owner-phone" oninput="formatPhoneField(this)" placeholder="소유자 연락처 (010-...)" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-extrabold text-slate-900">
-                            <input type="text" id="pf-tenant-info" placeholder="임차인 연락처 / 만기일" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-bold">
+                            <input type="tel" id="pf-tenant-phone" oninput="formatPhoneField(this)" inputmode="tel" maxlength="13" placeholder="임차인 전화번호 (000-0000-0000)" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-extrabold text-slate-900">
+                            <input type="text" id="pf-tenant-info" placeholder="임차인 만기일 / 기타" class="px-2.5 py-1.5 rounded border border-pink-300 bg-pink-50/70 text-xs font-bold">
                         </div>
                         <textarea id="pf-memo" rows="2" placeholder="출입 비밀번호, 소유자 성향, 중개 유의사항 등 비공개 메모" class="w-full px-3 py-2 rounded border border-pink-300 bg-pink-100/75 text-xs sm:text-sm font-bold text-slate-900"></textarea>
                     </div>
@@ -948,7 +949,7 @@ function doPost(e) {
             return [p.type, p.dong, normalizeStatus(p.status), p.regDate, p.title,
                 p.dealType, p.salePrice, p.curDeposit, p.deposit, p.rent, p.premium,
                 p.jibun, p.dongHo, p.floor, p.rooms, p.supplyM2, p.areaM2, p.pubPrice,
-                p.approvalDate, p.memo, p.ownerName, p.ownerPhone, p.isRedev ? 1 : 0].map(_sigPart).join('\u001f');
+                p.approvalDate, p.memo, p.ownerName, p.ownerPhone, p.tenantPhone, p.isRedev ? 1 : 0].map(_sigPart).join('\u001f');
         }
         function custSignature(c) {
             return [c.role, c.name, c.phone, normalizeStatus(c.status), c.propType,
@@ -1025,6 +1026,9 @@ function doPost(e) {
                 (p.memo ? '<div class="private-info px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-sm font-bold text-amber-950 whitespace-pre-line">🔒 ' + escapeHtml(p.memo) + '</div>' : '') +
                 '<div class="private-info text-sm font-extrabold text-slate-700">👤 ' + escapeHtml(p.ownerName || '소유자') +
                 (p.ownerPhone ? ' · <a href="tel:' + escapeHtml(p.ownerPhone) + '" class="text-[#193C64] underline">' + escapeHtml(p.ownerPhone) + '</a>' : '') + '</div>' +
+                ((p.tenantPhone || p.tenantInfo) ? '<div class="private-info text-sm font-extrabold text-slate-700">🏠 임차인' +
+                (p.tenantPhone ? ' · <a href="tel:' + escapeHtml(p.tenantPhone) + '" class="text-[#193C64] underline">' + escapeHtml(p.tenantPhone) + '</a>' : '') +
+                (p.tenantInfo ? ' · ' + escapeHtml(p.tenantInfo) : '') + '</div>' : '') +
                 '<div class="flex gap-2 pt-1"><button onclick="closeDetailCard();openPropModal(\'' + safeId + '\')" class="flex-1 py-2.5 rounded-xl bg-[#193C64] text-white text-sm font-extrabold">상세/수정</button>' +
                 '<button onclick="closeDetailCard();openPropMatchModal(\'' + safeId + '\')" class="flex-1 py-2.5 rounded-xl bg-amber-700 text-white text-sm font-extrabold">⚡ 매칭손님</button>' +
                 '<button onclick="closeDetailCard()" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-sm font-extrabold">닫기</button></div>';
@@ -1172,6 +1176,16 @@ function doPost(e) {
             p.ownerName = String(p.ownerName || '').trim();
             p.ownerPhone = String(p.ownerPhone || '').trim();
             p.tenantInfo = String(p.tenantInfo || '').trim();
+            p.tenantPhone = String(p.tenantPhone || '').trim();
+            if (!p.tenantPhone && p.tenantInfo) {
+                var _tm = p.tenantInfo.match(/(01[016789])[-.\s]?(\d{3,4})[-.\s]?(\d{4})/);
+                if (_tm) {
+                    p.tenantPhone = _tm[1] + '-' + _tm[2] + '-' + _tm[3];
+                    p.tenantInfo = p.tenantInfo.replace(_tm[0], '').replace(/^[\s\/,·\-]+|[\s\/,·\-]+$/g, '').trim();
+                }
+            }
+            var _td = p.tenantPhone.replace(/\D/g, '');
+            if (_td.length === 11) p.tenantPhone = _td.slice(0, 3) + '-' + _td.slice(3, 7) + '-' + _td.slice(7);
             p.memo = String(p.memo || '').trim();
             return p;
         }
@@ -1438,7 +1452,7 @@ function doPost(e) {
                 if (keyword) {
                     var hay = [
                         p.title, p.dong, p.jibun, p.dongHo, p.floor,
-                        p.ownerName, p.ownerPhone, p.memo, p.rooms, p.type
+                        p.ownerName, p.ownerPhone, p.tenantPhone, p.tenantInfo, p.memo, p.rooms, p.type
                     ].join(' ').toLowerCase();
                     if (hay.indexOf(keyword) === -1) return false;
                 }
@@ -1622,6 +1636,7 @@ function doPost(e) {
 
                 setVal('pf-owner-name', item.ownerName || '');
                 setVal('pf-owner-phone', item.ownerPhone || '');
+                setVal('pf-tenant-phone', item.tenantPhone || '');
                 setVal('pf-tenant-info', item.tenantInfo || '');
                 setVal('pf-memo', item.memo || '');
                 delBtn.classList.remove('hidden');
@@ -1649,7 +1664,7 @@ function doPost(e) {
                 });
                 calcPubPrice126();
 
-                ['pf-supply-m2', 'pf-supply-py', 'pf-area-m2', 'pf-area-py', 'pf-land-m2', 'pf-land-py', 'pf-approval-date', 'pf-parking', 'pf-feature', 'pf-description', 'pf-owner-name', 'pf-owner-phone', 'pf-tenant-info', 'pf-memo'].forEach(function(id) {
+                ['pf-supply-m2', 'pf-supply-py', 'pf-area-m2', 'pf-area-py', 'pf-land-m2', 'pf-land-py', 'pf-approval-date', 'pf-parking', 'pf-feature', 'pf-description', 'pf-owner-name', 'pf-owner-phone', 'pf-tenant-phone', 'pf-tenant-info', 'pf-memo'].forEach(function(id) {
                     setVal(id, '');
                 });
                 setVal('pf-room-cnt', '');
@@ -1909,6 +1924,7 @@ function doPost(e) {
                 description: getVal('pf-description').trim(),
                 ownerName: getVal('pf-owner-name').trim(),
                 ownerPhone: getVal('pf-owner-phone').trim(),
+                tenantPhone: getVal('pf-tenant-phone').trim(),
                 tenantInfo: getVal('pf-tenant-info').trim(),
                 memo: getVal('pf-memo').trim()
             };
@@ -2306,10 +2322,12 @@ function doPost(e) {
             var keys = Object.keys(row);
             if (keys.length === 0) return null;
 
-            function pick(cands) {
+            function pick(cands, exclude) {
                 for (var i = 0; i < cands.length; i++) {
                     for (var k = 0; k < keys.length; k++) {
-                        if (keys[k].replace(/\s+/g, '').indexOf(cands[i]) !== -1) {
+                        var _key = keys[k].replace(/\s+/g, '');
+                        if (exclude && exclude.some(function(x) { return _key.indexOf(x) !== -1; })) continue;
+                        if (_key.indexOf(cands[i]) !== -1) {
                             var v = row[keys[k]];
                             if (v !== '' && v !== null && v !== undefined) return String(v).trim();
                         }
@@ -2380,8 +2398,9 @@ function doPost(e) {
             var approvalDate = pick(['사용승인일', '준공일', '건축년도']);
             if (/^\d{5}$/.test(String(approvalDate).trim())) { var _d=new Date(Date.UTC(1899,11,30)+parseInt(approvalDate)*86400000); approvalDate=_d.toISOString().slice(0,10); }
             var ownerName = pick(['소유자', '임대인', '성명', '의뢰인']);
-            var ownerPhone = pick(['연락처', '전화번호', '소유자연락처', '휴대폰', '핸드폰']);
-            var tenantInfo = pick(['임차인', '세입자', '만기일']);
+            var ownerPhone = pick(['소유자연락처', '소유자전화번호', '임대인연락처', '연락처', '전화번호', '휴대폰', '핸드폰'], ['임차인', '세입자']);
+            var tenantPhone = pick(['임차인전화번호', '임차인연락처', '세입자전화번호', '세입자연락처']);
+            var tenantInfo = pick(['임차인정보', '임차인만기일', '만기일', '임차인', '세입자'], ['전화', '연락처', '휴대폰']);
             var memo = pick(['특이사항', '비고', '메모', '내용', '비밀번호']);
             var rawStatus = pick(['상태', '진행상태', '거래상태', '완료여부']);
             var regDate = pick(['접수일', '등록일', '의뢰일', '일자']);
@@ -2419,6 +2438,7 @@ function doPost(e) {
                 approvalDate: approvalDate,
                 ownerName: ownerName,
                 ownerPhone: ownerPhone,
+                tenantPhone: tenantPhone,
                 tenantInfo: tenantInfo,
                 memo: memo
             });
@@ -2476,10 +2496,12 @@ function doPost(e) {
                 return null;
             }
 
-            function pick(cands) {
+            function pick(cands, exclude) {
                 for (var i = 0; i < cands.length; i++) {
                     for (var k = 0; k < keys.length; k++) {
-                        if (keys[k].replace(/\s+/g, '').indexOf(cands[i]) !== -1) {
+                        var _key = keys[k].replace(/\s+/g, '');
+                        if (exclude && exclude.some(function(x) { return _key.indexOf(x) !== -1; })) continue;
+                        if (_key.indexOf(cands[i]) !== -1) {
                             var v = row[keys[k]];
                             if (v !== '' && v !== null && v !== undefined) return String(v).trim();
                         }
@@ -2745,6 +2767,8 @@ function doPost(e) {
                     '사용승인일': p.approvalDate,
                     '소유자': p.ownerName,
                     '소유자연락처': p.ownerPhone,
+                    '임차인정보': p.tenantInfo,
+                    '임차인전화번호': p.tenantPhone,
                     '비공개메모': p.memo
                 };
             });
